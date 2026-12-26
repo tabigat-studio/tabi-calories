@@ -185,6 +185,7 @@ const FOODS = [
   ["яйцо", ["яйц", "egg"], 150, 12, 11, 1, 100, 50],
   ["рис", ["рис", "rice"], 130, 2.5, 0.3, 28, 200],
   ["гречка", ["гречк", "гречнев"], 120, 4, 1, 21, 200],
+  ["макароны по-флотски", ["макароны по-флотски", "макарошки с мясом", "макароны с мясом", "макароны с фаршем", "макарошки", "pasta with minced meat", "navy pasta"], 190, 9, 8, 22, 300],
   ["макароны", ["макарон", "паст", "спагетти", "лапш", "pasta"], 150, 5, 1, 30, 250],
   ["картофель", ["картофел", "картошк", "пюре", "potato"], 90, 2, 0.5, 18, 250],
   ["картофель фри", ["фри", "fries"], 320, 3, 15, 41, 150],
@@ -266,7 +267,7 @@ function estimateByWords(raw) {
   const text = String(raw || "").trim().slice(0, 500);
   const t = norm(text);
   if (!t) return { ok: false, error: "Расскажи, что съел, или пришли фото еды." };
-  const parts = /куриц/.test(t) && /рис/.test(t) ? [t]
+  const parts = (/куриц/.test(t) && /рис/.test(t)) || /макарош|макарон.*(?:по-флотски|мяс|фарш)|pasta with minced meat|navy pasta/.test(t) ? [t]
     : t.split(/\s*(?:,|\+|(?<![а-яa-z0-9])(?:и|с|со|and|with)(?![а-яa-z0-9]))\s*/).map((p) => p.trim()).filter(Boolean);
   const items = []; const seen = new Set();
   for (const part of parts.length ? parts : [t]) {
@@ -310,7 +311,7 @@ async function estimateByPhoto(env, body) {
     + "IMPORTANT: golden half-moon or crescent sealed dough pockets are fried pastry with filling, NOT fish: cheburek/чебурек, burek, pirozhki/пирожки, belyash/беляш, samsa/самса. "
     + "Call it fish only if you clearly see fish shape, skin, fins, tail or flakes. Breaded golden crust alone is not fish. "
     + "If it is a sealed fried dough pocket, dish is «чебурек» (or пирожки/беляш/самса if clearly those) and ingredients are тесто, фарш, лук, масло — never рыба or панировочные сухари. "
-    + "Use the exact common dish name when it fits: чебурек, пирожки, беляш, самса, хачапури, пельмени, вареники, манты, хинкали, блины, оладьи, сырники, пицца, бургер, шаурма, хот-дог, суши, плов, борщ, суп, котлета, шашлык, салат, эчпочмак, перемяч, кыстыбый, чак-чак, бешбармак, люля-кебаб, долма, шурпа, шницель, братвурст, брецель, гуляш, паэлья, карбонара, тирамису, удон, пад-тай, том-ям, карри, димсам, бибимбап, чизбургер, тако, буррито, кесадилья, начос, щи, солянка, харчо, окрошка, салат цезарь, винегрет, омлет, яичница.";
+    + "Use the exact common dish name when it fits: чебурек, пирожки, беляш, самса, хачапури, пельмени, вареники, манты, хинкали, блины, оладьи, сырники, пицца, бургер, шаурма, хот-дог, суши, плов, борщ, суп, котлета, шашлык, салат, эчпочмак, перемяч, кыстыбый, чак-чак, бешбармак, люля-кебаб, долма, шурпа, шницель, братвурст, брецель, гуляш, паэлья, карбонара, тирамису, удон, пад-тай, том-ям, карри, димсам, бибимбап, чизбургер, тако, буррито, кесадилья, начос, щи, солянка, харчо, окрошка, салат цезарь, винегрет, омлет, яичница, макароны по-флотски.";
   let out;
   try {
     const mime = /^image\/(jpeg|png|webp)$/.test(String(body.mime || "")) ? body.mime : "image/jpeg";
