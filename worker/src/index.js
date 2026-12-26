@@ -82,19 +82,40 @@ async function audit(env, actorId, action, target) {
 // ===== Собственная таблица еды Tabi: на 100 г [ккал, белки, жиры, углеводы], обычная порция г =====
 // Значения приблизительные, для домашнего подсчёта, не медицинская точность.
 const FOODS = [
-  ["пельмени", ["пельмен"], 250, 12, 12, 24, 250, 17],
-  ["вареники", ["вареник"], 210, 7, 6, 33, 250, 25],
+  ["чебурек", ["чебурек", "cheburek", "burek", "borek", "börek", "fried pastry", "жареное тесто с начинкой", "тесто с начинкой"], 290, 9, 16, 27, 200, 100],
+  ["пирожки жареные", ["пирожок", "пирожки", "pirozhki", "pizhushki", "piroshki", "pyrizhky", "fried pie", "жареные пирожки"], 270, 7, 12, 34, 160, 80],
+  ["беляши", ["беляш", "belyash", "belyashi"], 300, 10, 16, 28, 180, 90],
+  ["самса", ["самса", "samsa", "samosa"], 290, 9, 15, 29, 180, 90],
+  ["хачапури", ["хачапури", "khachapuri"], 280, 10, 13, 30, 300],
+  ["манты", ["манты", "мант", "manti"], 230, 10, 10, 24, 300, 60],
+  ["хинкали", ["хинкали", "khinkali"], 230, 10, 9, 26, 300, 75],
+  ["оладьи", ["оладьи", "оладья", "oladi", "fritters"], 240, 6, 10, 32, 180, 40],
+  ["блины с начинкой", ["блины с начинкой", "блинчики с творогом", "блины с творогом", "stuffed pancakes", "crepes with filling"], 240, 8, 10, 28, 200, 70],
+  ["голубцы", ["голубц", "cabbage rolls"], 150, 8, 7, 13, 300],
+  ["драники", ["драник", "potato pancakes"], 220, 4, 11, 26, 200, 50],
+  ["наггетсы", ["наггетс", "nuggets", "стрипс"], 280, 16, 16, 17, 150],
+  ["лазанья", ["лазань", "lasagna"], 200, 11, 9, 18, 300],
+  ["рамен", ["рамен", "ramen"], 120, 6, 4, 15, 450],
+  ["лагман", ["лагман", "lagman"], 150, 8, 6, 16, 400],
+  ["оливье", ["оливье", "olivier"], 190, 5, 15, 9, 200],
+  ["круассан", ["круассан", "croissant"], 400, 8, 21, 45, 70, 70],
+  ["пончики", ["пончик", "donut", "doughnut"], 400, 6, 20, 48, 120, 60],
+  ["чизкейк", ["чизкейк", "cheesecake"], 320, 6, 22, 25, 120],
+  ["тесто", ["тесто", "dough", "pastry"], 280, 7, 10, 40, 150],
+  ["мука", ["мука", "flour"], 340, 10, 1, 72, 50],
+  ["пельмени", ["пельмен", "pelmeni", "dumplings"], 250, 12, 12, 24, 250, 17],
+  ["вареники", ["вареник", "vareniki"], 210, 7, 6, 33, 250, 25],
   ["пицца", ["пицц", "pizza"], 266, 11, 10, 33, 300, 100],
-  ["борщ", ["борщ"], 60, 3, 3, 6, 350],
-  ["суп", ["суп", "щи", "солянк", "харчо", "окрошк"], 55, 3, 2, 6, 350],
+  ["борщ", ["борщ", "borscht", "borsch"], 60, 3, 3, 6, 350],
+  ["суп", ["суп", "soup", "щи", "солянк", "харчо", "окрошк"], 55, 3, 2, 6, 350],
   ["курица с рисом", ["курица с рисом", "куриц.*рис"], 160, 14, 4, 17, 350],
   ["курица", ["куриц", "куриная грудка", "куриное филе", "chicken"], 165, 28, 5, 0, 180],
   ["говядина", ["говядин", "стейк", "beef"], 210, 26, 11, 0, 200],
   ["свинина", ["свинин", "pork"], 240, 24, 15, 0, 200],
-  ["котлета", ["котлет"], 220, 15, 14, 8, 120, 120],
-  ["сосиски", ["сосиск", "сардельк"], 270, 12, 23, 2, 100, 50],
+  ["котлета", ["котлет", "cutlet", "meatball"], 220, 15, 14, 8, 120, 120],
+  ["сосиски", ["сосиск", "сардельк", "sausage"], 270, 12, 23, 2, 100, 50],
   ["колбаса", ["колбас", "ветчин", "салями"], 320, 14, 28, 2, 60],
-  ["рыба", ["рыб", "лосос", "семг", "тунец", "треск", "форел"], 160, 22, 7, 0, 180],
+  ["рыба", ["рыб", "лосос", "семг", "тунец", "треск", "форел", "fish", "salmon", "tuna", "fried fish", "жареная рыба"], 160, 22, 7, 0, 180],
   ["яйцо", ["яйц", "яичниц", "омлет", "egg"], 150, 12, 11, 1, 100, 50],
   ["рис", ["рис", "rice"], 130, 2.5, 0.3, 28, 200],
   ["гречка", ["гречк", "гречнев"], 120, 4, 1, 21, 200],
@@ -104,18 +125,18 @@ const FOODS = [
   ["хлеб", ["хлеб", "батон", "булочк", "bread"], 250, 8, 3, 48, 60, 30],
   ["чёрный хлеб", ["черный хлеб", "черный хлеб", "ржан"], 210, 7, 1, 42, 60, 30],
   ["сыр", ["сыр", "cheese"], 350, 25, 27, 1, 40],
-  ["творог", ["творог"], 120, 16, 5, 3, 150],
+  ["творог", ["творог", "cottage cheese", "curd"], 120, 16, 5, 3, 150],
   ["молоко", ["молок", "milk"], 60, 3, 3, 5, 250],
   ["кефир", ["кефир", "йогурт", "yogurt"], 55, 3, 2, 5, 250],
-  ["сметана", ["сметан"], 200, 3, 20, 3, 30],
+  ["сметана", ["сметан", "sour cream"], 200, 3, 20, 3, 30],
   ["масло сливочное", ["сливочное масло", "масло сливочное"], 720, 1, 80, 1, 10],
   ["масло растительное", ["растительное масло", "оливковое масло"], 900, 0, 100, 0, 10],
   ["салат", ["салат", "овощ", "огурц", "помидор", "salad"], 40, 1.5, 1, 6, 200],
   ["овощи", ["брокколи", "морков", "капуст", "перец", "лук", "чеснок"], 35, 1.5, 0.3, 7, 200],
   ["фрукты", ["яблок", "банан", "апельсин", "груш", "виноград", "клубник", "fruit"], 60, 0.8, 0.3, 14, 180],
   ["бургер", ["бургер", "чизбургер", "гамбургер", "burger"], 260, 13, 12, 24, 280, 280],
-  ["шаурма", ["шаурм", "донер", "кебаб"], 220, 12, 10, 20, 350],
-  ["блины", ["блин", "оладь", "pancake"], 220, 6, 8, 30, 200, 50],
+  ["шаурма", ["шаурм", "донер", "кебаб", "shawarma", "doner", "kebab"], 220, 12, 10, 20, 350],
+  ["блины", ["блин", "blini", "pancake", "crepe"], 220, 6, 8, 30, 200, 50],
   ["каша", ["каш", "овсянк", "porridge"], 110, 3.5, 2.5, 18, 250],
   ["мюсли", ["мюсли", "хлопь", "гранол"], 380, 9, 8, 65, 60],
   ["торт", ["торт", "пирожн", "cake"], 360, 5, 18, 45, 120],
@@ -132,11 +153,11 @@ const FOODS = [
   ["мёд", ["мед", "honey"], 320, 0.3, 0, 82, 20],
   ["майонез", ["майонез", "mayonnaise"], 620, 1, 67, 3, 20],
   ["кетчуп", ["кетчуп", "ketchup"], 110, 1, 0, 26, 20],
-  ["суши", ["суши", "ролл", "sushi"], 150, 6, 3, 24, 240, 30],
-  ["плов", ["плов"], 190, 7, 9, 20, 350],
+  ["суши", ["суши", "ролл", "sushi", "sushi rolls", "maki"], 150, 6, 3, 24, 240, 30],
+  ["плов", ["плов", "plov", "pilaf"], 190, 7, 9, 20, 350],
   ["шашлык", ["шашлык"], 230, 24, 14, 1, 250],
   ["блинчики с мясом", ["блинчики с мясом"], 240, 10, 10, 26, 200, 70],
-  ["сырники", ["сырник"], 230, 13, 10, 22, 180, 60],
+  ["сырники", ["сырник", "syrniki", "cheese pancakes"], 230, 13, 10, 22, 180, 60],
   ["запеканка", ["запеканк", "casserole"], 170, 10, 8, 14, 300],
   ["фарш", ["фарш", "minced meat", "ground meat"], 240, 17, 18, 0, 150],
   ["сливки", ["сливк", "cream"], 200, 2.5, 20, 4, 50],
@@ -145,7 +166,7 @@ const FOODS = [
   ["яблоко", ["apple"], 52, 0.3, 0.2, 14, 180, 180],
   ["сэндвич", ["сэндвич", "бутерброд", "sandwich"], 240, 10, 9, 28, 180],
   ["хот-дог", ["хот-дог", "хот дог", "hot dog"], 290, 10, 16, 26, 200],
-  ["пирог", ["пирог", "пирожок", "pie"], 280, 6, 12, 37, 150],
+  ["пирог", ["пирог", "pie"], 280, 6, 12, 37, 150],
   ["вафли", ["вафл", "waffle"], 300, 6, 12, 42, 120],
   ["попкорн", ["попкорн", "popcorn"], 380, 11, 5, 74, 60],
   ["чипсы", ["чипс", "chips", "crisps"], 530, 6, 34, 52, 60],
@@ -219,7 +240,11 @@ async function estimateByPhoto(env, body) {
   const prompt = "Look at this photo. Only count clearly edible real food or drink. Logos, illustrations, planets, objects, people and abstract images are NOT food: if there is no clearly edible food or drink, reply exactly: NO_FOOD. "
     + "If there is food, reply with ONLY one line of JSON, no markdown: "
     + '{"dish":"dish name in Russian","ingredients":["ingredient in Russian"],"grams":estimated total portion grams as number}. '
-    + "Estimate portion weight from the plate size. Do not invent ingredients you cannot see.";
+    + "Estimate portion weight from the plate size. Do not invent ingredients you cannot see. "
+    + "IMPORTANT: golden half-moon or crescent sealed dough pockets are fried pastry with filling, NOT fish: cheburek/чебурек, burek, pirozhki/пирожки, belyash/беляш, samsa/самса. "
+    + "Call it fish only if you clearly see fish shape, skin, fins, tail or flakes. Breaded golden crust alone is not fish. "
+    + "If it is a sealed fried dough pocket, dish is «чебурек» (or пирожки/беляш/самса if clearly those) and ingredients are тесто, фарш, лук, масло — never рыба or панировочные сухари. "
+    + "Use the exact common dish name when it fits: чебурек, пирожки, беляш, самса, хачапури, пельмени, вареники, манты, хинкали, блины, оладьи, сырники, пицца, бургер, шаурма, хот-дог, суши, плов, борщ, суп, котлета, шашлык, салат.";
   let out;
   try {
     const mime = /^image\/(jpeg|png|webp)$/.test(String(body.mime || "")) ? body.mime : "image/jpeg";
@@ -237,10 +262,42 @@ async function estimateByPhoto(env, body) {
   const m = text.match(/\{[\s\S]*\}/);
   if (m) { try { const j = JSON.parse(m[0]); dish = typeof j.dish === "string" ? j.dish : String(j.dish?.name || ""); ingredients = Array.isArray(j.ingredients) ? j.ingredients.map((x) => typeof x === "string" ? x : String(x?.name || x?.ingredient || "")).filter(Boolean) : []; grams = Number(j.grams) || null; } catch {} }
   if (!ingredients.length && !grams) return { ok: false, error: "Таби посмотрел на фото, но еды там не разглядел. Попробуй фото тарелки поближе или расскажи словами." };
+  // Жареное тесто с начинкой модель иногда называет рыбой. Если сказала
+  // «рыба», перепроверяем одним уточняющим вопросом по тому же фото.
+  if (/рыб|fish/i.test(dish)) {
+    const ingText = ingredients.join(", ").toLowerCase();
+    if (/тесто|dough|pastry|фарш|начинк/.test(ingText)) {
+      dish = "чебурек"; ingredients = ["тесто", "фарш", "лук", "масло"];
+    } else {
+      try {
+        const mime2 = /^image\/(jpeg|png|webp)$/.test(String(body.mime || "")) ? body.mime : "image/jpeg";
+        const out2 = await env.AI.run(VISION_MODEL, {
+          messages: [{ role: "system", content: "You classify one food photo. Answer exactly as instructed." },
+            { role: "user", content: "Look carefully. Is the main item (A) a sealed fried dough pocket with filling, like cheburek/burek/pirozhki/belyash/samsa — golden half-moon or crescent dough with sealed edges, or (B) actual fried fish with visible fish shape, skin, fins, tail or flakes? "
+              + 'Reply with ONLY one line of JSON: {"dish":"чебурек"} for A (or пирожки/беляш/самса if clearly those), {"dish":"жареная рыба"} for B.' }],
+          image: `data:${mime2};base64,${data}`, max_tokens: 60 });
+        const raw2 = out2?.description || out2?.response || out2?.result?.description || out2?.result?.response || "";
+        const m2 = String(raw2).match(/\{[\s\S]*\}/);
+        const dish2 = m2 ? String(JSON.parse(m2[0]).dish || "") : "";
+        if (/чебурек|пирож|беляш|самса|тесто/i.test(dish2)) {
+          dish = dish2.toLowerCase(); ingredients = ["тесто", "фарш", "лук", "масло"];
+        }
+      } catch {}
+    }
+  }
   const query = [dish, ...ingredients].filter(Boolean).join(", ") || text.slice(0, 200);
   // Если само блюдо есть в таблице, считаем по нему одному, а ингредиенты
   // только показываем: иначе сыр и овощи посчитаются второй раз поверх пиццы.
   let est = dish ? estimateByWords(dish) : { ok: false };
+  if (!est.ok) {
+    // Неизвестное название, но по ингредиентам видно тесто с начинкой:
+    // это жареные пирожки/чебуреки, а не сумма сырых ингредиентов.
+    const ing = ingredients.join(", ").toLowerCase();
+    if (/мука|тесто|flour|dough|pastry/.test(ing) && /картоф|potato|фарш|мяс|meat|сыр|cheese|творог|капуст|cabbage|гриб|mushroom/.test(ing)) {
+      dish = /фарш|мяс|meat/.test(ing) ? "чебурек" : "пирожки жареные";
+      est = estimateByWords(dish);
+    }
+  }
   if (!est.ok) est = estimateByWords(ingredients.join(", ") || query);
   if (est.ok && ingredients.length) est.ingredients = ingredients;
   if (!est.ok) return { ok: false, vision_text: text.slice(0, 300), error: `Таби увидел на фото: ${query}. Но в собственной таблице такого нет — напиши ингредиенты словами или введи калории вручную.` };
@@ -252,7 +309,7 @@ async function estimateByPhoto(env, body) {
   }
   est.source = "workers-ai-vision+own-food-table";
   est.vision_model = VISION_MODEL;
-  if (dish) est.title = dish[0].toUpperCase() + dish.slice(1);
+  if (dish && est.items.length > 1) est.title = dish[0].toUpperCase() + dish.slice(1);
   est.note = `Посмотрел фото и узнал: ${est.ingredients.join(", ")}. На 100 г ≈ ${est.per100.kcal} ккал, порцию оценил примерно в ${est.grams} г. Скажи, сколько примерно съел по весу, и я пересчитаю точнее.`;
   return est;
 }
