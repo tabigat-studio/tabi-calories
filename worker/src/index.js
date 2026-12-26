@@ -40,7 +40,7 @@ const randomToken = () => b64(crypto.getRandomValues(new Uint8Array(32))).replac
 function corsHeaders(request) {
   if (request.headers.get("origin") !== PAGES_ORIGIN) return {};
   return { "access-control-allow-origin": PAGES_ORIGIN, "access-control-allow-credentials": "true",
-    "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS", "access-control-allow-headers": "content-type",
+    "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS", "access-control-allow-headers": "content-type, authorization",
     "access-control-max-age": "86400", vary: "Origin" };
 }
 function withCors(request, response) {
@@ -60,8 +60,13 @@ function readCookie(request, name) {
   } return null;
 }
 const validEmail = (e) => typeof e === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254;
+function requestToken(request) {
+  const auth = request.headers.get("authorization") || "";
+  if (auth.startsWith("Bearer ")) return auth.slice(7).trim() || null;
+  return readCookie(request, "tabi_calories_session");
+}
 async function currentUser(request, env) {
-  const token = readCookie(request, "tabi_calories_session"); if (!token) return null;
+  const token = requestToken(request); if (!token) return null;
   const row = await env.DB.prepare(
     `SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?`
   ).bind(await sha256Hex(token), nowIso()).first();
@@ -72,7 +77,7 @@ async function startSession(request, env, userId) {
   const days = Math.min(90, Math.max(1, parseInt(env.SESSION_DAYS || "30", 10) || 30));
   await env.DB.prepare("INSERT INTO sessions (id,user_id,token_hash,expires_at) VALUES (?,?,?,?)")
     .bind(uid(), userId, await sha256Hex(token), new Date(Date.now() + days * 86400000).toISOString()).run();
-  return sessionCookie(request, token, days * 86400);
+  return { token, cookie: sessionCookie(request, token, days * 86400), days };
 }
 const publicUser = (u) => ({ id: u.id, email: u.email, display_name: u.display_name, role: u.role, status: u.status });
 async function audit(env, actorId, action, target) {
@@ -255,9 +260,13 @@ function parseGrams(text, food) {
   const kg = t.match(/(\d+(?:[.,]\d+)?)\s*(?:кг|килограмм)/); if (kg) return parseFloat(kg[1].replace(",", ".")) * 1000;
   const g = t.match(/(\d+(?:[.,]\d+)?)\s*(?:г|гр|грамм|g\b)/); if (g) return parseFloat(g[1].replace(",", "."));
   const ml = t.match(/(\d+(?:[.,]\d+)?)\s*(?:мл|ml)/); if (ml) return parseFloat(ml[1].replace(",", "."));
-  const pieces = t.match(/(\d+)\s*(?:шт|штук|пельмен|вареник|котлет|блин|яйц|куск|кусок|ломтик|ролл|сырник)/);
-  if (pieces && food?.[7]) return parseInt(pieces[1], 10) * food[7];
-  if (/половин/.test(t)) return (food?.[6] || 250) / 2;
+  const pieces = t.match(/(\d+(?:[.,]\d+)?)\s*(?:шт|штук|пельмен|вареник|котлет|блин|яйц|куск|кусок|ломтик|ролл|сырник)/);
+  if (pieces && food?.[7]) return parseFloat(pieces[1].replace(",", ".")) * food[7];
+  const base = food?.[7] || food?.[6] || 250;
+  if (/полтор/.test(t)) return base * 1.5;
+  if (/четверт/.test(t)) return base / 4;
+  if (/треть|трети/.test(t)) return base / 3;
+  if (/половин|половина|пол-?[а-я]|^пол\s/.test(t)) return base / 2;
   if (/больш/.test(t)) return (food?.[6] || 250) * 1.5;
   if (/маленьк|небольш/.test(t)) return (food?.[6] || 250) * 0.6;
   const num = t.match(/(?:^|\s)(\d{2,4})(?:\s|$)/); if (num) return parseInt(num[1], 10);
@@ -431,7 +440,8 @@ async function handle(request, env) {
     await env.DB.prepare("INSERT INTO users (id,email,display_name,password_hash,password_salt,role) VALUES (?,?,?,?,?,?)").bind(id, email, name, hash, salt, role).run();
     await env.DB.prepare("INSERT INTO food_goals (user_id,daily_kcal) VALUES (?,2000)").bind(id).run();
     await audit(env, id, "register", email);
-    return json({ ok: true, user: { id, email, display_name: name, role, status: "active" } }, 201, { "set-cookie": await startSession(request, env, id) });
+    const sess = await startSession(request, env, id);
+    return json({ ok: true, user: { id, email, display_name: name, role, status: "active" }, token: sess.token }, 201, { "set-cookie": sess.cookie });
   }
   if (path === "/api/auth/login" && request.method === "POST") {
     const email = String(body.email || "").trim().toLowerCase();
@@ -440,10 +450,11 @@ async function handle(request, env) {
     if (!user || !timingSafeEqual(hash, user.password_hash)) return err(401, "Неверная почта или пароль");
     if (user.status === "banned") return err(403, "Аккаунт заблокирован модерацией");
     await env.DB.prepare("UPDATE users SET last_login_at=? WHERE id=?").bind(nowIso(), user.id).run();
-    return json({ ok: true, user: publicUser(user) }, 200, { "set-cookie": await startSession(request, env, user.id) });
+    const sess = await startSession(request, env, user.id);
+    return json({ ok: true, user: publicUser(user), token: sess.token }, 200, { "set-cookie": sess.cookie });
   }
   if (path === "/api/auth/logout" && request.method === "POST") {
-    const token = readCookie(request, "tabi_calories_session");
+    const token = requestToken(request);
     if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await sha256Hex(token)).run();
     return json({ ok: true }, 200, { "set-cookie": sessionCookie(request, "", 0) });
   }
@@ -451,7 +462,14 @@ async function handle(request, env) {
   const user = await currentUser(request, env);
   if (!user) return err(401, "Нужен вход в аккаунт");
   if (user.status === "banned") return err(403, "Аккаунт заблокирован модерацией");
-  if (path === "/api/me") return json({ ok: true, user: publicUser(user) });
+  if (path === "/api/me") {
+    // Скользящее продление: активный пользователь не вылетает из аккаунта.
+    const days = Math.min(90, Math.max(1, parseInt(env.SESSION_DAYS || "30", 10) || 30));
+    const token = requestToken(request);
+    if (token) await env.DB.prepare("UPDATE sessions SET expires_at=? WHERE token_hash=?")
+      .bind(new Date(Date.now() + days * 86400000).toISOString(), await sha256Hex(token)).run().catch(() => {});
+    return json({ ok: true, user: publicUser(user) }, 200, token ? { "set-cookie": sessionCookie(request, token, days * 86400) } : {});
+  }
 
   if (path === "/api/estimate" && request.method === "POST") {
     const est = estimateByWords(body.text);
