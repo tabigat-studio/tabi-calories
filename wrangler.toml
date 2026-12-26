@@ -1,0 +1,25 @@
+name = "tabi-calories"
+main = "worker/src/index.js"
+compatibility_date = "2026-12-01"
+
+# Статика приложения. Worker обрабатывает всё первым, чтобы типы файлов
+# и кодировка отдавались правильно.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+# Workers AI vision: только узнаёт блюдо и ингредиенты по фото.
+# Калории и БЖУ считает собственная таблица еды в коде Worker.
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tabi-calories-db"
+database_id = "050f718b-83df-42ee-bd9e-f143e96ecedf"
+migrations_dir = "migrations"
+
+[vars]
+OWNER_EMAIL = "malyuskinyt@gmail.com"
+SESSION_DAYS = "30"

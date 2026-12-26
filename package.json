@@ -1,0 +1,1 @@
+{"name":"tabi-calories","private":true,"version":"0.1.0","description":"Tabi Calories — отдельное приложение калорий Tabigat Studio: дневник, цель, БЖУ, Таби считает еду по словам и по фото на Cloudflare Workers и D1","scripts":{"check":"node --check worker/src/index.js && node --check public/app.js","dev":"wrangler dev"}}
